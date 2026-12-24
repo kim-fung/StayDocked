@@ -2,8 +2,8 @@
 
 <h1 align="center">StayDocked</h1>
 
-<p align="center"><b>Dock a window to the side of your screen, and maximized windows stop beside it.</b><br>
-A tiny, free and open-source app for Windows 10 and 11.</p>
+<p align="center"><b>Keep one window in view, even when you maximize another.</b><br>
+Dock an app to the side of your screen on Windows 10 and 11. Free, tiny and open source.</p>
 
 <p align="center">
   <a href="https://github.com/kim-fung/StayDocked/releases">Download</a> ·
