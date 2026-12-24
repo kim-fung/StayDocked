@@ -14,7 +14,6 @@ internal static class Theme
         int.TryParse(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber", "0") as string, out var build) ? build : 0;
 
     internal static bool AppsDark => Registry.GetValue(Personalize, "AppsUseLightTheme", 1) is 0;
-    internal static bool TaskbarDark => Registry.GetValue(Personalize, "SystemUsesLightTheme", 1) is 0;
     internal static bool HasBackdrop => WindowsBuild >= 22621 && !SystemParameters.HighContrast && !SystemParameters.IsRemoteSession && RenderCapability.Tier >> 16 > 0;
 
     internal static Color Accent(bool dark)

@@ -68,7 +68,6 @@ internal sealed class TrayApp : IDisposable
         }
 
         tray.MouseUp += OnTrayClick;
-        SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
         UpdateIcon();
         tray.Visible = true;
         if (settings.IsFirstRun)
@@ -94,7 +93,6 @@ internal sealed class TrayApp : IDisposable
 
     public void Dispose()
     {
-        SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
         Native.UnregisterHotKey(dock.Handle, 1);
         dock.Changed -= OnDockChanged;
         dock.Dispose();
@@ -121,8 +119,6 @@ internal sealed class TrayApp : IDisposable
         if (PresentationSource.FromVisual(menu) is HwndSource source) Native.SetForegroundWindow(source.Handle);
     }
 
-    private void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e) => app.Dispatcher.BeginInvoke(UpdateIcon);
-
     private void OnDockChanged()
     {
         UpdateIcon();
@@ -133,7 +129,7 @@ internal sealed class TrayApp : IDisposable
     private void UpdateIcon()
     {
         var size = Forms.SystemInformation.SmallIconSize.Width;
-        using var bitmap = TrayIcon.Draw(size, Theme.TaskbarDark, dock.Target != 0, settings.Side == DockSide.Left);
+        using var bitmap = TrayIcon.Draw(size, dock.Target != 0);
         var old = iconHandle;
         iconHandle = bitmap.GetHicon();
         tray.Icon = Icon.FromHandle(iconHandle);
@@ -165,23 +161,24 @@ internal static class TrayMenu
 
 internal static class TrayIcon
 {
-    internal static Bitmap Draw(int size, bool dark, bool docked, bool left)
+    // The logo from design/logo.svg. Its strip lights up while a window is docked.
+    internal static Bitmap Draw(int size, bool docked)
     {
         var bitmap = new Bitmap(size, size);
         using var g = Graphics.FromImage(bitmap);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.ScaleTransform(size / 16f, size / 16f);
-        using var pen = new Pen(dark ? Color.White : Color.FromArgb(27, 27, 27), 1.25f);
-        using var frame = Rounded(1.5f, 2.5f, 13, 11, 2.2f);
-        g.DrawPath(pen, frame);
-        if (docked)
-        {
-            var accent = Theme.Accent(dark);
-            using var fill = new SolidBrush(Color.FromArgb(accent.R, accent.G, accent.B));
-            using var strip = Rounded(left ? 3.5f : 9.5f, 4.5f, 3, 7, 0.8f);
-            g.FillPath(fill, strip);
-        }
-        else g.DrawLine(pen, left ? 6 : 10, 2.5f, left ? 6 : 10, 13.5f);
+        g.PixelOffsetMode = PixelOffsetMode.Half;
+        g.ScaleTransform(size / 64f, size / 64f);
+        using var background = new LinearGradientBrush(new PointF(0, 0), new PointF(64, 64), Color.FromArgb(0x66, 0x55, 0xDF), Color.FromArgb(0x38, 0x24, 0x8F)) { WrapMode = WrapMode.TileFlipXY };
+        using var tile = Rounded(0, 0, 64, 64, 14);
+        g.FillPath(background, tile);
+        using var strip = new SolidBrush(docked ? Color.FromArgb(0x8F, 0xE0, 0xFF) : Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF));
+        g.FillRectangle(strip, 12, 12, 8, 40);
+        using var letter = new GraphicsPath();
+        letter.AddLine(24, 52, 24, 12);
+        letter.AddArc(12, 12, 40, 40, 270, 180);
+        letter.CloseFigure();
+        g.FillPath(Brushes.White, letter);
         return bitmap;
     }
 

@@ -56,10 +56,10 @@ internal static class PanelChecks
                 check($"{(dark ? "dark" : "light")} menu has three items", menu.Items.Count == 3);
                 Render(menu, Path.Combine(folder, $"menu-{(dark ? "dark" : "light")}.png"));
                 menu.IsOpen = false; wait(100);
-                foreach (var on in new[] { false, true })
-                    using (var icon = TrayIcon.Draw(64, dark, on, false))
-                        icon.Save(Path.Combine(folder, $"icon-{(dark ? "dark" : "light")}-{(on ? "docked" : "empty")}.png"));
             }
+            foreach (var on in new[] { false, true })
+                using (var icon = TrayIcon.Draw(64, on))
+                    icon.Save(Path.Combine(folder, $"icon-{(on ? "docked" : "empty")}.png"));
             check("no unexpected problems were reported", notice is null);
         }
         finally

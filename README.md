@@ -17,7 +17,7 @@ Dock your chat, notes or music at the side of the screen. When you maximize anot
 
 ## How to use it
 
-Click the StayDocked icon near the clock and choose a window. To switch sides, click the left or right of the little screen. **Put back** returns the window to where it was.
+Click the StayDocked icon near the clock and choose a window. To switch sides, click the left or right of the little screen. **Put back** returns the window to where it was. The strip in the tray icon lights up blue while a window is docked.
 
 <p align="center">
   <picture>
@@ -79,7 +79,7 @@ Add these after `--`:
 - `--ui=<folder>` also checks the panel and saves pictures of it.
 - The path to `StayDocked.exe` also tests the shortcut with Edge and File Explorer.
 
-To make a release, change `Version` in `src/StayDocked/StayDocked.csproj`, update `RELEASE_NOTES.md` and push a matching tag, such as `v0.3.0`. GitHub builds the app and saves a draft release to check and publish.
+To make a release, change `Version` in `src/StayDocked/StayDocked.csproj`, update `RELEASE_NOTES.md` and push a matching tag, such as `v0.3.1`. GitHub builds the app and saves a draft release to check and publish.
 
 </details>
 
