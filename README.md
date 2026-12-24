@@ -2,18 +2,19 @@
 
 <h1 align="center">StayDocked</h1>
 
-<p align="center"><b>Keep one window in view while everything else goes full size.</b><br>
-A tiny, free app for Windows 10 and 11.</p>
+<p align="center"><b>Dock a window to the side of your screen, and maximized windows stop beside it.</b><br>
+A tiny, free and open-source app for Windows 10 and 11.</p>
 
 <p align="center">
   <a href="https://github.com/kim-fung/StayDocked/releases">Download</a> ·
   <a href="#how-to-use-it">How to use it</a> ·
+  <a href="#common-questions">Common questions</a> ·
   <a href="#good-to-know">Good to know</a>
 </p>
 
 <p align="center"><img src="docs/before-after.svg" width="100%" alt="Without StayDocked, a maximized document covers the chat window. With StayDocked, the document stops beside the chat, so both stay visible."></p>
 
-Dock your chat, notes or music at the side of the screen. When you maximize another window, it fills the space that's left instead of covering the one you docked.
+StayDocked keeps one app always visible while you work. Dock Teams, WhatsApp, Spotify, your notes or a video at the left or right edge, and it reserves that space, like the taskbar does. When you maximize another window, it fills the space that's left instead of covering the one you docked.
 
 ## How to use it
 
@@ -54,6 +55,28 @@ If another app already uses Ctrl+Alt+D, StayDocked docks with Ctrl+Shift+Alt+D i
 It's a single file of about 100 KB, with nothing else to install on an up-to-date PC. The app isn't signed, so Windows may show a warning the first time you open it.
 
 **To remove it:** turn off **Start with Windows**, right-click the tray icon and choose **Quit**, then delete the file. Your settings are in `%LocalAppData%\StayDocked`, which you can delete too.
+
+## Common questions
+
+### How is this different from Windows Snap?
+
+Snap puts windows side by side, but maximizing one still covers the other. With StayDocked, the docked window keeps its space, so you can maximize, switch and close other apps beside it.
+
+### Why not use an always-on-top app?
+
+An always-on-top window floats over your other apps and hides whatever is behind it. A docked window has its own space, so nothing is hidden.
+
+### Can I use it with PowerToys FancyZones?
+
+They do different jobs. FancyZones arranges windows into layouts, while StayDocked reserves space that maximized windows can't cover. Using them together hasn't been tested.
+
+### Is it like OneNote's "Dock to Desktop"?
+
+Yes, it's the same idea, but for almost any app.
+
+### Which apps can I dock?
+
+Most windows you can resize, including browsers, chat, notes, music and video apps. The exceptions are below.
 
 ## Good to know
 
