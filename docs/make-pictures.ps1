@@ -58,10 +58,14 @@ try {
             $card.UseLayoutRounding = $false
             [Windows.Documents.TextElement]::SetFontFamily($card, $panel.FontFamily)
             [Windows.Documents.TextElement]::SetFontSize($card, 14)
-            $card.Measure([Windows.Size]::new(364, 1000))
-            $card.Arrange([Windows.Rect]::new(0, 0, 364, $card.DesiredSize.Height))
-            $card.UpdateLayout()
-            $image = [Windows.Media.Imaging.RenderTargetBitmap]::new(728, [int]($card.DesiredSize.Height * 2), 192, 192, [Windows.Media.PixelFormats]::Pbgra32)
+            # The first pass loads the templates, so only the second gives the final height.
+            foreach ($pass in 1, 2) {
+                $card.InvalidateMeasure()
+                $card.Measure([Windows.Size]::new(364, 1000))
+                $card.Arrange([Windows.Rect]::new(0, 0, 364, $card.DesiredSize.Height))
+                $card.UpdateLayout()
+            }
+            $image = [Windows.Media.Imaging.RenderTargetBitmap]::new(728, [int][Math]::Ceiling($card.DesiredSize.Height * 2), 192, 192, [Windows.Media.PixelFormats]::Pbgra32)
             $image.Render($card)
             $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
             $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($image))

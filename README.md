@@ -30,7 +30,7 @@ Click the StayDocked icon near the clock and choose a window. To switch sides, c
   </picture>
 </p>
 
-| To do this | Do this |
+| What you want | How |
 |---|---|
 | Dock the window you're using | Press **Ctrl+Alt+D** |
 | Put it back | Press **Ctrl+Alt+D** in that window, or drag it away by its title bar |
