@@ -1,0 +1,59 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - name: Build the app
+        run: dotnet publish src/StayDocked -c Release -o publish
+      # The checks need a real desktop, so they are only compiled here.
+      - name: Compile the checks
+        run: dotnet build tests/StayDocked.Checks -c Release
+      - name: Add a checksum
+        run: |
+          $hash = (Get-FileHash publish/StayDocked.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  StayDocked.exe" | Set-Content publish/StayDocked.exe.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: StayDocked
+          path: publish
+          if-no-files-found: error
+
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download the build
+        run: gh run download ${{ github.run_id }} --name StayDocked --dir publish
+      - name: Check the version matches the tag
+        run: |
+          $version = (Get-Item publish/StayDocked.exe).VersionInfo.FileVersion
+          if ("$version" -ne "$($env:TAG.TrimStart('v')).0") { throw "The app is $version but the tag is $env:TAG" }
+      - name: Create a draft release
+        run: gh release create $env:TAG publish/StayDocked.exe publish/StayDocked.exe.sha256 --draft --verify-tag --title "StayDocked $env:TAG" --notes-file RELEASE_NOTES.md

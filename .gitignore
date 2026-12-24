@@ -1,0 +1,8 @@
+bin/
+obj/
+publish/
+spike/
+design/*
+!design/logo.png
+!design/logo.svg
+!design/make-icon.ps1

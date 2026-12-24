@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 500" role="img" aria-labelledby="t d" font-family="'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif">
+  <title id="t">StayDocked, before and after</title>
+  <desc id="d">Without StayDocked, a maximized document covers the chat window. With StayDocked, the document stops beside the chat, so both stay visible.</desc>
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5a49cf"/><stop offset="1" stop-color="#2a1a72"/></linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9fd8ff"/><stop offset="1" stop-color="#8f7bf0"/></linearGradient>
+    <clipPath id="screen"><rect width="520" height="325" rx="14"/></clipPath>
+    <g id="taskbar">
+      <rect y="299" width="520" height="26" fill="#eef1f8"/>
+      <rect x="222" y="305" width="14" height="14" rx="4" fill="#6655df"/>
+      <rect x="244" y="305" width="14" height="14" rx="4" fill="#2f9e8f"/>
+      <rect x="266" y="305" width="14" height="14" rx="4" fill="#f0a13a"/>
+      <rect x="288" y="305" width="14" height="14" rx="4" fill="#8b93a7"/>
+    </g>
+    <g id="buttons" fill="none" stroke="#6b7280" stroke-width="1.4" stroke-linecap="round">
+      <path d="M0 5h8M20 1h8v8h-8zM40 1l8 8M48 1l-8 8"/>
+    </g>
+    <g id="page">
+      <rect width="118" height="13" rx="6.5" fill="#2b2f3a"/>
+      <g fill="#cfd5e1">
+        <rect y="30" width="270" height="8" rx="4"/><rect y="48" width="252" height="8" rx="4"/><rect y="66" width="264" height="8" rx="4"/><rect y="84" width="176" height="8" rx="4"/>
+        <rect y="184" width="262" height="8" rx="4"/><rect y="202" width="222" height="8" rx="4"/>
+      </g>
+      <rect y="108" width="128" height="58" rx="8" fill="#e4e0fb"/><rect x="142" y="108" width="128" height="58" rx="8" fill="#d8f0ec"/>
+    </g>
+  </defs>
+  <rect width="1200" height="500" rx="28" fill="url(#card)"/>
+
+  <text x="60" y="66" font-size="25" font-weight="600" fill="#fff">Without StayDocked</text>
+  <text x="60" y="95" font-size="17" fill="#dcd7ff">Maximize a window and your chat disappears.</text>
+  <g transform="translate(60 125)">
+    <g clip-path="url(#screen)">
+      <rect width="520" height="325" fill="url(#wall)"/>
+      <rect width="520" height="299" fill="#fff"/>
+      <rect width="520" height="28" fill="#f1f3f8"/>
+      <text x="14" y="19" font-size="12" fill="#3b4150">Report</text>
+      <use xlink:href="#buttons" x="458" y="9"/>
+      <use xlink:href="#page" x="125" y="58"/>
+      <use xlink:href="#taskbar"/>
+    </g>
+    <rect x="376" y="40" width="132" height="246" rx="10" fill="#6655df" fill-opacity=".05" stroke="#8579dc" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <text x="442" y="268" font-size="12" text-anchor="middle" fill="#6655df">Chat is hidden</text>
+  </g>
+
+  <text x="620" y="66" font-size="25" font-weight="600" fill="#fff">With StayDocked</text>
+  <text x="620" y="95" font-size="17" fill="#dcd7ff">It stops beside your chat, so you see both.</text>
+  <g transform="translate(620 125)">
+    <g clip-path="url(#screen)">
+      <rect width="520" height="325" fill="url(#wall)"/>
+      <rect width="368" height="299" fill="#fff"/>
+      <rect width="368" height="28" fill="#f1f3f8"/>
+      <text x="14" y="19" font-size="12" fill="#3b4150">Report</text>
+      <use xlink:href="#buttons" x="306" y="9"/>
+      <use xlink:href="#page" x="49" y="58"/>
+      <rect x="370" width="150" height="299" fill="#fbfaff"/>
+      <rect x="370" width="150" height="28" fill="#6655df"/>
+      <text x="382" y="19" font-size="12" font-weight="600" fill="#fff">Chat</text>
+      <circle cx="390" cy="56" r="9" fill="#2f9e8f"/>
+      <rect x="406" y="45" width="96" height="36" rx="9" fill="#e9e6fa"/>
+      <rect x="415" y="54" width="74" height="6" rx="3" fill="#a9a0df"/><rect x="415" y="66" width="48" height="6" rx="3" fill="#a9a0df"/>
+      <rect x="414" y="94" width="94" height="26" rx="9" fill="#6655df"/><rect x="423" y="104" width="70" height="6" rx="3" fill="#cdc6ff"/>
+      <circle cx="390" cy="144" r="9" fill="#2f9e8f"/>
+      <rect x="406" y="133" width="86" height="26" rx="9" fill="#e9e6fa"/><rect x="415" y="143" width="62" height="6" rx="3" fill="#a9a0df"/>
+      <rect x="426" y="172" width="82" height="36" rx="9" fill="#6655df"/><rect x="435" y="181" width="62" height="6" rx="3" fill="#cdc6ff"/><rect x="435" y="193" width="38" height="6" rx="3" fill="#cdc6ff"/>
+      <rect x="380" y="265" width="130" height="24" rx="12" fill="#fff" stroke="#d6d1f3"/>
+      <use xlink:href="#taskbar"/>
+    </g>
+  </g>
+</svg>

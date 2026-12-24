@@ -1,0 +1,74 @@
+<Window x:Class="StayDocked.PanelWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="StayDocked" Width="340" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" Left="-10000" Top="0" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Window.Resources><ResourceDictionary Source="Styles.xaml" /></Window.Resources>
+  <Grid x:Name="Card">
+    <Grid.RenderTransform><TranslateTransform x:Name="Slide" /></Grid.RenderTransform>
+    <Border x:Name="CardShadow" Visibility="Collapsed" CornerRadius="8" Background="{DynamicResource Solid}">
+      <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.28" /></Border.Effect>
+    </Border>
+    <Border x:Name="CardFrame" BorderBrush="{DynamicResource Edge}">
+    <StackPanel>
+    <StackPanel Margin="16">
+      <Border x:Name="Message" Margin="0,0,0,14" Padding="12,10" CornerRadius="4" BorderThickness="1" Background="{DynamicResource Warn}" BorderBrush="{DynamicResource WarnLine}">
+        <DockPanel>
+          <Path DockPanel.Dock="Left" Style="{StaticResource IconPath}" Stroke="{DynamicResource WarnIcon}" VerticalAlignment="Top" Margin="0,2,10,0" Data="M8,2 L14.5,13.5 L1.5,13.5 Z M8,6.5 L8,9.7 M8,11.6 L8,11.7" />
+          <TextBlock x:Name="MessageText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+        </DockPanel>
+      </Border>
+      <StackPanel x:Name="Docked">
+        <Border Height="148" Padding="8" CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Screen}">
+          <DockPanel>
+            <Button x:Name="LeftSide" DockPanel.Dock="Left" Style="{StaticResource SideButton}" ToolTip="Dock on the left" AutomationProperties.Name="Dock on the left" Click="OnLeft"><Image x:Name="LeftIcon" Width="32" Height="32" /></Button>
+            <Button x:Name="RightSide" DockPanel.Dock="Right" Style="{StaticResource SideButton}" ToolTip="Dock on the right" AutomationProperties.Name="Dock on the right" Click="OnRight"><Image x:Name="RightIcon" Width="32" Height="32" /></Button>
+            <Border Margin="6,0" Padding="9" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource App}">
+              <StackPanel>
+                <Border Height="5" Width="58" CornerRadius="2.5" Margin="0,0,0,7" HorizontalAlignment="Left" Background="{DynamicResource Ink}" />
+                <Border Height="5" Width="108" CornerRadius="2.5" Margin="0,0,0,7" HorizontalAlignment="Left" Background="{DynamicResource Ink}" />
+                <Border Height="5" Width="90" CornerRadius="2.5" HorizontalAlignment="Left" Background="{DynamicResource Ink}" />
+              </StackPanel>
+            </Border>
+          </DockPanel>
+        </Border>
+        <DockPanel Margin="0,14,0,0">
+          <Button x:Name="PutBack" DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource PushButton}" Content="Put back" Click="OnPutBack" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="DockedName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="DockedState" FontSize="12" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </DockPanel>
+      </StackPanel>
+      <StackPanel x:Name="Picker">
+        <TextBlock Text="Dock a window" FontWeight="SemiBold" />
+        <TextBlock x:Name="PickerHint" Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Dim}" />
+        <ScrollViewer MaxHeight="260" Margin="-8,10,-8,0" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <ItemsControl x:Name="Choices" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Style="{StaticResource RowButton}" Click="OnPick" AutomationProperties.Name="{Binding Label, Mode=OneTime}">
+                  <DockPanel>
+                    <Image DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,12,0" Source="{Binding Icon, Mode=OneTime}" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding App, Mode=OneTime}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Title, Mode=OneTime}" FontSize="12" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </StackPanel>
+    <Border x:Name="Footer" Padding="16,10" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Card}">
+      <DockPanel>
+        <StackPanel x:Name="ShortcutKeys" DockPanel.Dock="Right" Orientation="Horizontal" ToolTip="Dock or put back the current window" />
+        <CheckBox x:Name="StartupSwitch" Style="{StaticResource Switch}" Content="Start with Windows" HorizontalAlignment="Left" Click="OnStartup" />
+      </DockPanel>
+    </Border>
+    </StackPanel>
+    </Border>
+  </Grid>
+</Window>
