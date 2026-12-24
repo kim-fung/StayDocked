@@ -3,6 +3,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 W, H, S = 800, 500, 2
+# Twice the size shown in the README, so the corners look smooth.
+OUT = (1440, 900)
 SCREEN = (40, 76, 760, 476)
 BAR = 446
 FPS = 20
@@ -122,7 +124,7 @@ def frame(report_at, chat_at, caption, keys=0.0, cursor=None, click=False, chat_
             box(d, (x - 14, y - 14, x + 14, y + 14), None, 14, "#6655df", 3)
         shape = [(0, 0), (0, 19), (4.5, 15), (7.5, 22), (10.5, 20.7), (7.6, 14), (13.5, 14)]
         d.polygon([((x + a) * S, (y + b) * S) for a, b in shape], "#111111", "#ffffff", 3)
-    return img.resize((W, H), Image.LANCZOS)
+    return img.resize(OUT, Image.LANCZOS)
 
 
 SMALL_REPORT, FULL, BESIDE = (64, 104, 440, 416), (40, 76, 760, BAR), (40, 76, 546, BAR)
@@ -166,14 +168,21 @@ hold(2800, BESIDE, DOCKED_CHAT, THREE, cursor=END, chat_on_top=True)
 
 # One shared palette keeps the colours steady and the file small.
 picks = [frames[0], frames[-1], next(f for f, t in zip(frames, times) if t == 1100)]
-sheet = Image.new("RGB", (W, H * len(picks) + 160))
+w, h = OUT
+sheet = Image.new("RGB", (w, h * len(picks) + 320))
 for i, f in enumerate(picks):
-    sheet.paste(f, (0, i * H))
+    sheet.paste(f, (0, i * h))
 # Small areas lose their colour unless they also appear in larger blocks.
 for i, c in enumerate(("#f0a13a", "#2f9e8f", "#6655df", "#8b93a7")):
-    sheet.paste(c, (i * 200, H * len(picks), i * 200 + 200, H * len(picks) + 160))
+    sheet.paste(c, (i * 360, h * len(picks), i * 360 + 360, h * len(picks) + 320))
 palette = sheet.quantize(255, Image.Quantize.MEDIANCUT, kmeans=2)
 flat = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
+# Colour 255 is unused by the palette, so it can mark the see-through corners.
+corners = Image.new("L", (W * S, H * S), 255)
+box(ImageDraw.Draw(corners), (0, 0, W - 1 / S, H - 1 / S), 0, 19)
+corners = corners.resize(OUT, Image.LANCZOS).point(lambda v: 255 if v > 127 else 0)
+for f in flat:
+    f.paste(255, (0, 0), corners)
 out = Path(__file__).with_name("demo.gif")
-flat[0].save(out, save_all=True, append_images=flat[1:], duration=times, loop=0, optimize=False)
+flat[0].save(out, save_all=True, append_images=flat[1:], duration=times, loop=0, optimize=False, transparency=255)
 print(f"{len(frames)} frames, {sum(times) / 1000:.1f} s, {out.stat().st_size // 1024} KB")
