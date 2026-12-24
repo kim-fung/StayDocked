@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -17,21 +18,25 @@ internal partial class PanelWindow : Window
     private readonly Func<IReadOnlyList<OpenWindow>> list;
     private readonly DispatcherTimer autoClose = new() { Interval = TimeSpan.FromSeconds(7) };
     private OpenWindow? docked;
+    private readonly Shortcuts shortcuts;
+    private ShortcutAction? choosing;
+    private Shortcut? otherKeys;
     private bool working;
 
-    internal PanelWindow(DockController dock, Settings settings, string? shortcut, Func<IReadOnlyList<OpenWindow>> list)
+    internal PanelWindow(DockController dock, Settings settings, Shortcuts shortcuts, Func<IReadOnlyList<OpenWindow>> list)
     {
         this.dock = dock;
         this.settings = settings;
+        this.shortcuts = shortcuts;
         this.list = list;
         InitializeComponent();
         if (!UsesBackdrop) DrawOwnCard();
-        foreach (var key in (shortcut ?? "").Split(['+'], StringSplitOptions.RemoveEmptyEntries))
-            ShortcutKeys.Children.Add(new Border { Style = (Style)FindResource("KeyCap"), Child = new TextBlock { Text = key, FontSize = 12 } });
         dock.Changed += OnDockChanged;
         SizeChanged += (_, _) => Place();
         autoClose.Tick += (_, _) => { if (!IsMouseOver) HidePanel(); };
     }
+
+    internal event Action? AlwaysDockChanged;
 
     internal DateTime HiddenAt { get; private set; }
     internal bool UsesBackdrop { get; } = Theme.HasBackdrop;
@@ -39,8 +44,8 @@ internal partial class PanelWindow : Window
     /// <summary>Opens the panel. A notice never takes focus and closes by itself.</summary>
     internal void Open(string? message = null, bool takeFocus = true)
     {
-        MessageText.Text = message ?? "";
-        Message.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
+        StopChoosing();
+        Say(message);
         ApplyTheme(Theme.AppsDark);
         Refresh(false);
         var wasVisible = IsVisible;
@@ -62,6 +67,7 @@ internal partial class PanelWindow : Window
     internal void HidePanel()
     {
         autoClose.Stop();
+        StopChoosing();
         if (!IsVisible) return;
         HiddenAt = DateTime.UtcNow;
         Hide();
@@ -94,7 +100,12 @@ internal partial class PanelWindow : Window
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (choosing is not null)
+        {
+            e.Handled = true;
+            Choose(e.Key == Key.System ? e.SystemKey : e.Key);
+        }
+        else if (e.Key == Key.Escape)
         {
             HidePanel();
             e.Handled = true;
@@ -132,8 +143,80 @@ internal partial class PanelWindow : Window
         if (IsVisible) Refresh(true);
     }
 
+    private void Say(string? message)
+    {
+        MessageText.Text = message ?? "";
+        Message.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void StartChoosing(ShortcutAction action)
+    {
+        var again = choosing == action;
+        StopChoosing();
+        Say(null);
+        if (again) return;
+        choosing = action;
+        otherKeys = shortcuts[action == ShortcutAction.Dock ? ShortcutAction.Swap : ShortcutAction.Dock];
+        shortcuts.Pause();
+        ShowShortcuts();
+    }
+
+    private void StopChoosing()
+    {
+        if (choosing is null) return;
+        choosing = null;
+        shortcuts.Resume();
+        ShowShortcuts();
+    }
+
+    private void Choose(Key key)
+    {
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin) return;
+        if (key == Key.Escape) { StopChoosing(); Say(null); return; }
+        var problem = shortcuts.Change(choosing!.Value, new Shortcut(Keyboard.Modifiers, key));
+        Say(problem);
+        if (problem is null) StopChoosing();
+    }
+
+    private void ShowShortcuts()
+    {
+        ShowKeys(DockKeys, ShortcutAction.Dock, "Dock or put back");
+        ShowKeys(SwapKeys, ShortcutAction.Swap, "Swap last two");
+    }
+
+    private void ShowKeys(Button button, ShortcutAction action, string label)
+    {
+        var keys = choosing == action ? ["Press new keys"] : (choosing is null ? shortcuts[action] : otherKeys)?.Keys.ToArray() ?? ["Choose keys"];
+        var caps = ((StackPanel)button.Content).Children;
+        caps.Clear();
+        foreach (var key in keys)
+        {
+            var cap = new Border { Style = (Style)FindResource("KeyCap"), Child = new TextBlock { Text = key, FontSize = 12 } };
+            if (choosing == action) cap.SetResourceReference(Border.BorderBrushProperty, "Accent");
+            caps.Add(cap);
+        }
+        AutomationProperties.SetName(button, $"{label}: {string.Join("+", keys)}. Click to change");
+    }
+
+    private void ShowScreens(IReadOnlyList<Display> displays)
+    {
+        ScreenRow.Visibility = displays.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        Screens.Children.Clear();
+        if (displays.Count < 2) return;
+        for (var i = 0; i < displays.Count; i++)
+        {
+            var id = displays[i].Id;
+            var name = displays[i].IsMain ? $"{i + 1} (main)" : $"{i + 1}";
+            var button = new Button { Style = (Style)FindResource("PushButton"), Content = name, Margin = new Thickness(6, 0, 0, 0), Tag = id == dock.DisplayId ? "On" : null, ToolTip = "Screens are numbered from left to right" };
+            AutomationProperties.SetName(button, $"Dock on screen {name}");
+            button.Click += (_, _) => Work(() => dock.SetDisplay(id));
+            Screens.Children.Add(button);
+        }
+    }
+
     private void Refresh(bool animate)
     {
+        ShowShortcuts();
         var target = dock.Target;
         var isDocked = target != 0;
         Docked.Visibility = isDocked ? Visibility.Visible : Visibility.Collapsed;
@@ -149,6 +232,11 @@ internal partial class PanelWindow : Window
         }
         if (docked?.Handle != target) docked = OpenWindow.From(target);
         var left = settings.Side == DockSide.Left;
+        ShowScreens(dock.AllDisplays);
+        AlwaysSwitch.Visibility = dock.AppKey is null ? Visibility.Collapsed : Visibility.Visible;
+        AlwaysSwitch.IsChecked = dock.AppKey is not null && string.Equals(dock.AppKey, settings.AlwaysDock, StringComparison.OrdinalIgnoreCase);
+        AlwaysText.Text = $"Always dock {docked.App}";
+        AutomationProperties.SetName(AlwaysSwitch, AlwaysText.Text);
         DockedName.Text = docked.App;
         DockedName.ToolTip = docked.Title;
         DockedState.Text = dock.IsParked ? "Minimized, so its space is free" : left ? "Docked on the left" : "Docked on the right";
@@ -228,6 +316,17 @@ internal partial class PanelWindow : Window
     private void OnLeft(object sender, RoutedEventArgs e) => Work(() => dock.SetSide(DockSide.Left));
 
     private void OnRight(object sender, RoutedEventArgs e) => Work(() => dock.SetSide(DockSide.Right));
+
+    private void OnDockKeys(object sender, RoutedEventArgs e) => StartChoosing(ShortcutAction.Dock);
+
+    private void OnSwapKeys(object sender, RoutedEventArgs e) => StartChoosing(ShortcutAction.Swap);
+
+    private void OnAlways(object sender, RoutedEventArgs e)
+    {
+        settings.AlwaysDock = AlwaysSwitch.IsChecked == true ? dock.AppKey : null;
+        settings.Save();
+        AlwaysDockChanged?.Invoke();
+    }
 
     private void OnStartup(object sender, RoutedEventArgs e) => StartupEntry.Enabled = StartupSwitch.IsChecked == true;
 }

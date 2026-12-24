@@ -17,6 +17,8 @@ Dock your chat, notes or music at the side of the screen. When you maximize anot
 
 ## How to use it
 
+<p align="center"><img src="docs/demo.gif" width="720" alt="Maximizing a report covers the chat window. After docking the chat with Ctrl+Alt+D, the maximized report stops beside it."></p>
+
 Click the StayDocked icon near the clock and choose a window. To switch sides, click the left or right of the little screen. **Put back** returns the window to where it was. The strip in the tray icon lights up blue while a window is docked.
 
 <p align="center">
@@ -26,7 +28,7 @@ Click the StayDocked icon near the clock and choose a window. To switch sides, c
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/docked-dark.png">
-    <img src="docs/docked-light.png" width="48%" alt="The StayDocked panel showing Chat docked on the right, with a Put back button">
+    <img src="docs/docked-light.png" width="48%" alt="The StayDocked panel showing Chat docked on the right, with a Put back button and an Always dock Chat switch">
   </picture>
 </p>
 
@@ -34,10 +36,14 @@ Click the StayDocked icon near the clock and choose a window. To switch sides, c
 |---|---|
 | Dock the window you're using | Press **Ctrl+Alt+D** |
 | Put it back | Press **Ctrl+Alt+D** in that window, or drag it away by its title bar |
-| Change the width | Drag the docked window's inner edge |
+| Swap between the last two windows you docked | Press **Ctrl+Shift+Alt+D** |
+| Dock an app whenever it opens | Dock it, then turn on **Always dock** in the panel |
+| Change the width | Drag the docked window's inner edge. Each app keeps its own width |
+| Choose another screen | Click its number in the panel, which appears when you have more than one |
+| Change a shortcut | Click it in the panel, then press the new keys |
 | Free the space for a while | Minimize the docked window |
 
-If another app already uses Ctrl+Alt+D, StayDocked uses Ctrl+Shift+Alt+D instead. The panel shows which one you have.
+If another app already uses Ctrl+Alt+D, StayDocked docks with Ctrl+Shift+Alt+D instead, and you can choose a new shortcut for swapping. The panel always shows the ones you have.
 
 ## Install
 
@@ -45,16 +51,16 @@ If another app already uses Ctrl+Alt+D, StayDocked uses Ctrl+Shift+Alt+D instead
 2. Put it somewhere you'll keep it, then open it.
 3. To have it ready every day, turn on **Start with Windows** in the panel.
 
-It's a single file under 100 KB, with nothing else to install on an up-to-date PC. The app isn't signed, so Windows may show a warning the first time you open it.
+It's a single file of about 100 KB, with nothing else to install on an up-to-date PC. The app isn't signed, so Windows may show a warning the first time you open it.
 
 **To remove it:** turn off **Start with Windows**, right-click the tray icon and choose **Quit**, then delete the file. Your settings are in `%LocalAppData%\StayDocked`, which you can delete too.
 
 ## Good to know
 
 - **Private:** there's no account, and the app never goes online.
-- **One at a time:** you can dock one window. Docking another swaps them.
+- **One at a time:** you can dock one window. Docking another swaps them. **Always dock** also works for one app at a time.
 - **Some windows can't be docked:** this includes fixed-size windows and apps running as administrator.
-- **Several monitors:** this hasn't been tested yet. If something looks wrong, please [open an issue](https://github.com/kim-fung/StayDocked/issues).
+- **Several monitors:** you can choose a screen, but this has only been tested with simulated ones. If you unplug that screen, the window should move to another and return when you reconnect it. If something looks wrong, please [open an issue](https://github.com/kim-fung/StayDocked/issues).
 
 ## For developers
 
@@ -79,7 +85,7 @@ Add these after `--`:
 - `--ui=<folder>` also checks the panel and saves pictures of it.
 - The path to `StayDocked.exe` also tests the shortcut with Edge and File Explorer.
 
-To make a release, change `Version` in `src/StayDocked/StayDocked.csproj`, update `RELEASE_NOTES.md` and push a matching tag, such as `v0.3.1`. GitHub builds the app and saves a draft release to check and publish.
+To make a release, change `Version` in `src/StayDocked/StayDocked.csproj`, update `RELEASE_NOTES.md` and push a matching tag, such as `v0.4.0`. GitHub builds the app and saves a draft release to check and publish.
 
 </details>
 

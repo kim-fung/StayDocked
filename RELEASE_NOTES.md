@@ -1,16 +1,16 @@
-The first public release of StayDocked. Keep one window at the side of your screen, and maximized windows stop beside it instead of covering it.
+Set StayDocked up once and let it do the rest.
 
-## What it does
+## What's new
 
-- Dock a window from the tray panel, or press **Ctrl+Alt+D** in the window you want.
-- Choose the left or right side, and drag the inner edge to change the width.
-- Put the window back exactly where it was.
-- Minimize or close the docked window to free the space.
-- Follows your Windows light or dark mode and accent colour.
+- **Always dock an app:** turn this on in the panel and the app docks whenever it opens. If you put it back, it stays put until you next open it.
+- **Swap between two windows:** press **Ctrl+Shift+Alt+D** to switch between the last two you docked.
+- **Choose your own shortcuts:** click one in the panel, then press the new keys.
+- **A width for each app:** a narrow chat and wider notes each keep their own size.
+- **Choose a screen:** with several monitors, pick one in the panel. If it's unplugged, the window moves to another and returns when you reconnect it.
 
-## Install
+## Install or update
 
-Download `StayDocked.exe` and run it. There is nothing else to install on an up-to-date Windows 10 or 11 PC.
+Quit StayDocked if it's running, then download `StayDocked.exe`, replace your old copy and open it. Your settings are kept.
 
 The app isn't signed, so Windows may warn you the first time. `StayDocked.exe.sha256` lets you check that the download is intact.
 
@@ -18,4 +18,4 @@ The app isn't signed, so Windows may warn you the first time. `StayDocked.exe.sh
 
 - One docked window at a time.
 - Windows running as administrator and fixed-size windows can't be docked.
-- Not yet tested with several monitors.
+- Choosing a screen has only been tested with simulated monitors. If something looks wrong, please [open an issue](https://github.com/kim-fung/StayDocked/issues).

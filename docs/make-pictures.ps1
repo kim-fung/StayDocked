@@ -1,7 +1,10 @@
 # Redraws the panel pictures in the README from the real panel, using made-up apps.
 # Run with Windows PowerShell: powershell -STA -ExecutionPolicy Bypass -File docs\make-pictures.ps1
 $ErrorActionPreference = 'Stop'
+# Without this, the pictures come out blank while the PC is locked or disconnected.
+[AppContext]::SetSwitch('Switch.System.Windows.Media.ShouldRenderEvenWhenNoDisplayDevicesAreAvailable', $true)
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+[Windows.Media.RenderOptions]::ProcessRenderMode = 'SoftwareOnly'
 $root = Split-Path $PSScriptRoot
 $app = [Reflection.Assembly]::LoadFrom("$root\publish\StayDocked.exe")
 $any = [Reflection.BindingFlags]'Instance,Static,Public,NonPublic'
@@ -27,11 +30,26 @@ $choices[1] = New-Choice 'Notes' 'Shopping list' $notes
 $choices[2] = New-Choice 'Music' 'Now playing' $music
 
 $settings = (Get-AppType 'Settings').GetMethod('Load', $any).Invoke($null, @([IO.Path]::Combine([IO.Path]::GetTempPath(), [Guid]::NewGuid().ToString())))
-$dock = (Get-AppType 'DockController').GetConstructors($any)[0].Invoke(@($settings, [Action[string]] {}))
-$panel = (Get-AppType 'PanelWindow').GetConstructors($any)[0].Invoke(@($dock, $settings, 'Ctrl+Alt+D', $null))
+$dock = (Get-AppType 'DockController').GetConstructors($any)[0].Invoke(@($settings, [Action[string]] {}, $null))
+$shortcuts = (Get-AppType 'Shortcuts').GetConstructors($any)[0].Invoke(@([IntPtr]::Zero, $settings))
+$shortcuts.Dispose()
+$panel = (Get-AppType 'PanelWindow').GetConstructors($any)[0].Invoke(@($dock, $settings, $shortcuts, $null))
 if ($panel.GetType().GetProperty('UsesBackdrop', $any).GetValue($panel, $null)) {
     # The frosted version has no background of its own to draw, so use the plain card.
     $panel.GetType().GetMethod('DrawOwnCard', $any).Invoke($panel, $null)
+}
+
+function Set-Keys($name, $keys) {
+    $row = $panel.FindName($name).Content.Children
+    $row.Clear()
+    foreach ($key in $keys) {
+        $cap = [Windows.Controls.Border]::new()
+        $cap.Style = $panel.FindResource('KeyCap')
+        $cap.Child = [Windows.Controls.TextBlock]::new()
+        $cap.Child.Text = $key
+        $cap.Child.FontSize = 12
+        $null = $row.Add($cap)
+    }
 }
 
 function Set-Side($name, $on) {
@@ -47,6 +65,11 @@ try {
     $panel.FindName('DockedName').Text = 'Chat'
     $panel.FindName('DockedState').Text = 'Docked on the right'
     $panel.FindName('RightIcon').Source = $chat
+    $panel.FindName('ScreenRow').Visibility = 'Collapsed'
+    $panel.FindName('AlwaysText').Text = 'Always dock Chat'
+    $panel.FindName('AlwaysSwitch').IsChecked = $true
+    Set-Keys 'DockKeys' 'Ctrl', 'Alt', 'D'
+    Set-Keys 'SwapKeys' 'Ctrl', 'Shift', 'Alt', 'D'
     Set-Side 'LeftSide' $false
     Set-Side 'RightSide' $true
     foreach ($dark in $false, $true) {

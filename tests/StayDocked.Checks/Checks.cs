@@ -18,6 +18,7 @@ internal static class Checks
     [STAThread]
     private static int Main(string[] args)
     {
+        AppContext.SetSwitch("Switch.System.Windows.Media.ShouldRenderEvenWhenNoDisplayDevicesAreAvailable", true);
         Application.EnableVisualStyles();
         
         if (args.Length == 2 && args[0] == "window")
@@ -38,6 +39,7 @@ internal static class Checks
         args = args.Where(a => a != "--no-input").ToArray();
         if (noInput && !WaitForIdle()) { Console.WriteLine("SKIPPED: the PC is in use"); return 2; }
 
+        FeatureChecks.Logic(Check);
         var start = Work();
         var path = Path.Combine(Path.GetTempPath(), $"staydocked-{Guid.NewGuid():N}.txt");
         var notices = new List<string>();
@@ -65,7 +67,7 @@ internal static class Checks
             {
                 Drag(w, new Point(before.Left - 3, before.Top + 400), -150, 0);
                 Check("dragging the edge resizes the strip", dock.Strip.Width > before.Width + 100 && VisibleBounds(w).IsNear(dock.Strip));
-                Check("new width is remembered", Settings.Load(path).Width > 420);
+                Check("new width is remembered", Settings.Load(path).App(AppIdentity.KeyOf(w)!).Width > 420);
             }
 
             PostMessage(w, FullScreenMessage, 0, 0); Wait(1200);
@@ -125,6 +127,10 @@ internal static class Checks
             if (pictures is not null) PanelChecks.Run(pictures, w, Settings.Load(path), Wait, Check);
 
             if (!noInput && args.Length > 0) RealApp(args[0], w, start);
+
+            foreach (var p in children) if (!p.HasExited) { p.Kill(); p.WaitForExit(); }
+            Wait(500);
+            FeatureChecks.Live(path, Open, Wait, Check);
         }
         catch (Exception e) { failures++; Console.WriteLine("ERROR " + e); }
         finally

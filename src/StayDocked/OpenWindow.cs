@@ -29,14 +29,16 @@ internal sealed class OpenWindow(nint handle, string app, string title, ImageSou
         return new OpenWindow(window, name!, title, FindIcon(window, path));
     }
 
-    internal static IReadOnlyList<OpenWindow> List()
+    internal static IReadOnlyList<OpenWindow> List() => Handles().Select(From).ToList();
+
+    internal static List<nint> Handles()
     {
         var found = new List<nint>();
         EnumWindows((window, _) => { if (CanOffer(window)) found.Add(window); return true; }, 0);
-        return found.Select(From).ToList();
+        return found;
     }
 
-    private static bool CanOffer(nint window)
+    internal static bool CanOffer(nint window)
     {
         if (!IsWindowVisible(window) || IsCloaked(window) || GetWindow(window, 4) != 0) return false;
         if (((long)GetWindowLongPtr(window, -20) & 0x80) != 0 || ((long)GetWindowLongPtr(window, -16) & WS_THICKFRAME) == 0) return false;

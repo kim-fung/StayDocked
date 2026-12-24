@@ -13,13 +13,15 @@ internal static class PanelChecks
     {
         Directory.CreateDirectory(folder);
         string? notice = null;
-        using var dock = new DockController(settings, m => notice = m);
+        var connected = Displays.List();
+        using var dock = new DockController(settings, m => notice = m, () => connected);
+        using var shortcuts = new Shortcuts(dock.Handle, settings);
         var choices = new List<OpenWindow>
         {
             OpenWindow.From(window),
             new(0, "A very long application name that cannot possibly fit", "An even longer window title that has to be shortened with dots", null)
         };
-        var panel = new PanelWindow(dock, settings, "Ctrl+Alt+D", () => choices);
+        var panel = new PanelWindow(dock, settings, shortcuts, () => choices);
         try
         {
             check("window list includes the test window", OpenWindow.List().Any(w => w.Handle == window));
@@ -33,6 +35,29 @@ internal static class PanelChecks
             check("panel stays open after docking", panel.IsVisible);
             Save(panel, folder, "docked");
             Capture(panel, Path.Combine(folder, "real-docked.png"));
+
+            var always = (System.Windows.Controls.CheckBox)panel.FindName("AlwaysSwitch");
+            always.IsChecked = true; always.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check("Always dock remembers the app", settings.AlwaysDock == AppIdentity.KeyOf(window));
+            always.IsChecked = false; always.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check("and can be turned off", settings.AlwaysDock is null);
+
+            check("the screen row is hidden with one screen", connected.Count > 1 || !Shown(panel, "ScreenRow"));
+            var one = connected;
+            var main = one.First(d => d.IsMain);
+            connected = [main, new Display("second", new StayDocked.Rect(main.Bounds.Right, 0, main.Bounds.Right + 1920, 1080), 1, false)];
+            panel.Open(null, false); wait(300);
+            check("the screen row appears with two screens", Shown(panel, "ScreenRow") && ((System.Windows.Controls.Panel)panel.FindName("Screens")).Children.Count == 2);
+            Save(panel, folder, "two-screens");
+            connected = one;
+
+            Click((Button)panel.FindName("SwapKeys")); wait(200);
+            check("choosing a shortcut lets go of the old ones", shortcuts[ShortcutAction.Dock] is null && shortcuts[ShortcutAction.Swap] is null);
+            var other = (System.Windows.Controls.Panel)((Button)panel.FindName("DockKeys")).Content;
+            check("the other shortcut stays visible meanwhile", other.Children.Count > 1);
+            Save(panel, folder, "choose-keys");
+            Click((Button)panel.FindName("SwapKeys")); wait(200);
+            check("cancelling brings them back", shortcuts[ShortcutAction.Dock] is not null || shortcuts[ShortcutAction.Swap] is not null);
 
             Click((Button)panel.FindName("LeftSide")); wait(900);
             check("clicking the left side moves it", settings.Side == DockSide.Left && dock.Strip.Left == 0);
@@ -109,7 +134,11 @@ internal static class PanelChecks
     {
         Native.GetWindowRect(new System.Windows.Interop.WindowInteropHelper(panel).Handle, out var r);
         using var bitmap = new System.Drawing.Bitmap(r.Width, r.Height);
-        using (var g = System.Drawing.Graphics.FromImage(bitmap)) g.CopyFromScreen(r.Left, r.Top, 0, 0, bitmap.Size);
-        bitmap.Save(path);
+        try
+        {
+            using (var g = System.Drawing.Graphics.FromImage(bitmap)) g.CopyFromScreen(r.Left, r.Top, 0, 0, bitmap.Size);
+            bitmap.Save(path);
+        }
+        catch (System.ComponentModel.Win32Exception) { Console.WriteLine("  (no screenshot: the screen is locked or disconnected)"); }
     }
 }

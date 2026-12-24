@@ -32,6 +32,10 @@
             </Border>
           </DockPanel>
         </Border>
+        <DockPanel x:Name="ScreenRow" Margin="0,12,0,0">
+          <TextBlock Text="Screen" VerticalAlignment="Center" />
+          <WrapPanel x:Name="Screens" HorizontalAlignment="Right" />
+        </DockPanel>
         <DockPanel Margin="0,14,0,0">
           <Button x:Name="PutBack" DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource PushButton}" Content="Put back" Click="OnPutBack" />
           <StackPanel VerticalAlignment="Center">
@@ -39,6 +43,9 @@
             <TextBlock x:Name="DockedState" FontSize="12" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
         </DockPanel>
+        <CheckBox x:Name="AlwaysSwitch" Margin="0,14,0,0" Style="{StaticResource Switch}" HorizontalAlignment="Left" ToolTip="Dock it whenever it opens" Click="OnAlways">
+          <TextBlock x:Name="AlwaysText" MaxWidth="250" TextTrimming="CharacterEllipsis" />
+        </CheckBox>
       </StackPanel>
       <StackPanel x:Name="Picker">
         <TextBlock Text="Dock a window" FontWeight="SemiBold" />
@@ -63,10 +70,17 @@
       </StackPanel>
     </StackPanel>
     <Border x:Name="Footer" Padding="16,10" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Card}">
-      <DockPanel>
-        <StackPanel x:Name="ShortcutKeys" DockPanel.Dock="Right" Orientation="Horizontal" ToolTip="Dock or put back the current window" />
-        <CheckBox x:Name="StartupSwitch" Style="{StaticResource Switch}" Content="Start with Windows" HorizontalAlignment="Left" Click="OnStartup" />
-      </DockPanel>
+      <StackPanel>
+        <DockPanel>
+          <Button x:Name="DockKeys" DockPanel.Dock="Right" Margin="0,0,-4,0" Style="{StaticResource KeysButton}" ToolTip="Click to change" Click="OnDockKeys"><StackPanel Orientation="Horizontal" /></Button>
+          <TextBlock Text="Dock or put back" VerticalAlignment="Center" ToolTip="Works on the window you are using" />
+        </DockPanel>
+        <DockPanel Margin="0,2,0,8">
+          <Button x:Name="SwapKeys" DockPanel.Dock="Right" Margin="0,0,-4,0" Style="{StaticResource KeysButton}" ToolTip="Click to change" Click="OnSwapKeys"><StackPanel Orientation="Horizontal" /></Button>
+          <TextBlock Text="Swap last two" VerticalAlignment="Center" ToolTip="Switches between the last two windows you docked" />
+        </DockPanel>
+        <CheckBox x:Name="StartupSwitch" Margin="0,2" Style="{StaticResource Switch}" Content="Start with Windows" HorizontalAlignment="Left" Click="OnStartup" />
+      </StackPanel>
     </Border>
     </StackPanel>
     </Border>

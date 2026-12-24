@@ -44,13 +44,12 @@ internal static class StartupEntry
 
 internal sealed class TrayApp : IDisposable
 {
-    private static readonly (string Name, uint Modifiers)[] Shortcuts = [("Ctrl+Alt+D", 0x3), ("Ctrl+Shift+Alt+D", 0x7)];
-
     private readonly Application app;
     private readonly Settings settings = Settings.Load(Settings.DefaultPath);
     private readonly DockController dock;
     private readonly Forms.NotifyIcon tray = new();
-    private readonly string? shortcut;
+    private readonly Shortcuts shortcuts;
+    private readonly AutoDock autoDock;
     private PanelWindow? panel;
     private nint iconHandle, highlighted;
 
@@ -58,14 +57,10 @@ internal sealed class TrayApp : IDisposable
     {
         this.app = app;
         dock = new DockController(settings, message => Panel.Open(message, false));
-        dock.HotKeyPressed += _ => dock.Toggle(Native.GetForegroundWindow());
+        dock.HotKeyPressed += OnShortcut;
         dock.Changed += OnDockChanged;
-        foreach (var (name, modifiers) in Shortcuts)
-        {
-            if (!Native.RegisterHotKey(dock.Handle, 1, modifiers | 0x4000, 0x44)) continue;
-            shortcut = name;
-            break;
-        }
+        shortcuts = new Shortcuts(dock.Handle, settings);
+        autoDock = new AutoDock(dock, settings);
 
         tray.MouseUp += OnTrayClick;
         UpdateIcon();
@@ -87,18 +82,30 @@ internal sealed class TrayApp : IDisposable
                 panel.Close();
                 panel = null;
             }
-            return panel ??= new PanelWindow(dock, settings, shortcut, OpenWindow.List);
+            if (panel is null)
+            {
+                panel = new PanelWindow(dock, settings, shortcuts, OpenWindow.List);
+                panel.AlwaysDockChanged += autoDock.Refresh;
+            }
+            return panel;
         }
     }
 
     public void Dispose()
     {
-        Native.UnregisterHotKey(dock.Handle, 1);
+        autoDock.Dispose();
+        shortcuts.Dispose();
         dock.Changed -= OnDockChanged;
         dock.Dispose();
         tray.Visible = false;
         tray.Dispose();
         if (iconHandle != 0) Native.DestroyIcon(iconHandle);
+    }
+
+    private void OnShortcut(int id)
+    {
+        if (id == (int)ShortcutAction.Swap) dock.Swap();
+        else dock.Toggle(Native.GetForegroundWindow());
     }
 
     private void OnTrayClick(object? sender, Forms.MouseEventArgs e)

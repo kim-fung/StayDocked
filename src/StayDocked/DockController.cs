@@ -15,6 +15,9 @@ internal sealed class DockController : NativeWindow, IDisposable
 
     private readonly Settings settings;
     private readonly Action<string> notify;
+    private readonly Func<IReadOnlyList<Display>> displays;
+    // The last two windows docked, newest first. A window from an earlier session is 0 until it is found.
+    private readonly List<(nint Window, string? Key)> recent = [];
     private readonly WinEventProc eventProc;
     private readonly System.Windows.Forms.Timer settle = new() { Interval = 150 };
     private readonly List<nint> hooks = [];
@@ -26,6 +29,8 @@ internal sealed class DockController : NativeWindow, IDisposable
     private Rect strip;
     private int minimumWidth;
     private double lastScale;
+    private string? appKey;
+    private string display = "", reservedOn = "";
     private int rechecks;
     private bool registered, parked, moving;
     private readonly List<Return> returns = [];
@@ -39,10 +44,12 @@ internal sealed class DockController : NativeWindow, IDisposable
         public int Checks = 10;
     }
 
-    internal DockController(Settings settings, Action<string> notify)
+    internal DockController(Settings settings, Action<string> notify, Func<IReadOnlyList<Display>>? displays = null)
     {
         this.settings = settings;
         this.notify = notify;
+        this.displays = displays ?? Displays.List;
+        recent.AddRange(settings.Recent.Select(key => ((nint)0, (string?)key)));
         eventProc = OnWinEvent;
         settle.Tick += (_, _) => { settle.Stop(); Correct(); if (rechecks > 0) { rechecks--; Settle(1000); } };
         returnCheck.Tick += (_, _) => CheckReturned();
@@ -55,6 +62,10 @@ internal sealed class DockController : NativeWindow, IDisposable
     internal nint Target { get; private set; }
     internal bool IsParked => parked;
     internal Rect Strip => registered ? strip : default;
+    internal string? AppKey => Target != 0 ? appKey : null;
+    internal IReadOnlyList<Display> AllDisplays => displays();
+    /// <summary>The screen in use, which differs from the chosen one while that is unplugged.</summary>
+    internal string DisplayId => reservedOn;
 
     internal void Toggle(nint window)
     {
@@ -63,10 +74,24 @@ internal sealed class DockController : NativeWindow, IDisposable
         else Dock(window);
     }
 
-    internal bool Dock(nint window)
+    /// <summary>Docks the last docked window, or the one before it if that is already docked.</summary>
+    internal void Swap()
+    {
+        var other = recent.FirstOrDefault(r => Target == 0 || r.Window != Target);
+        if (other.Window == 0 && other.Key is null) { notify("Dock two different windows first, then you can swap between them."); return; }
+        var window = IsWindow(other.Window) && OpenWindow.CanOffer(other.Window) ? other.Window
+            : OpenWindow.Handles().FirstOrDefault(w => w != Target && other.Key is not null && string.Equals(AppIdentity.KeyOf(w), other.Key, StringComparison.OrdinalIgnoreCase));
+        if (window == 0) { notify("The other app isn't open. Open it, then swap again."); return; }
+        if (IsIconic(window)) ShowWindow(window, SW_RESTORE);
+        if (Dock(window, Target != 0 ? display : null)) SetForegroundWindow(window);
+    }
+
+    /// <param name="wanted">The screen to use. By default, the one the window is on.</param>
+    /// <param name="quiet">True when the user did not ask for this, so problems are not worth a message.</param>
+    internal bool Dock(nint window, string? wanted = null, bool quiet = false)
     {
         window = GetAncestor(window, 2);
-        if (Refusal(window) is { } reason) { notify(reason); return false; }
+        if (Refusal(window) is { } reason) { if (!quiet) notify(reason); return false; }
         if (Target != 0) Undock();
         returns.RemoveAll(r => r.Window == window);
 
@@ -74,6 +99,9 @@ internal sealed class DockController : NativeWindow, IDisposable
         GetWindowPlacement(window, ref original);
         GetWindowRect(window, out originalBounds);
         Target = window;
+        appKey = AppIdentity.KeyOf(window);
+        display = !string.IsNullOrEmpty(wanted) ? wanted! : Displays.Choose(displays(), "", VisibleBounds(window))?.Id ?? "";
+        Remember(window);
         parked = moving = false;
         minimumWidth = rechecks = 0;
         corrections.Clear();
@@ -144,6 +172,31 @@ internal sealed class DockController : NativeWindow, IDisposable
         if (returns.Count == 0) returnCheck.Stop();
     }
 
+    internal void SetDisplay(string id)
+    {
+        if (Target == 0) return;
+        display = id;
+        if (appKey is not null) settings.App(appKey).Display = id;
+        settings.Save();
+        minimumWidth = 0;
+        if (parked) reservedOn = id;
+        Apply();
+        Changed?.Invoke();
+        // Moving to a screen with different scaling makes some apps resize themselves again.
+        Settle(500);
+    }
+
+    private void Remember(nint window)
+    {
+        recent.RemoveAll(r => r.Window == window || (appKey is not null && !IsWindow(r.Window) && string.Equals(r.Key, appKey, StringComparison.OrdinalIgnoreCase)));
+        recent.Insert(0, (window, appKey));
+        if (recent.Count > 2) recent.RemoveRange(2, recent.Count - 2);
+        settings.Recent.Clear();
+        settings.Recent.AddRange(recent.Where(r => r.Key is not null).Select(r => r.Key!));
+        if (appKey is not null) settings.App(appKey).Display = display;
+        settings.Save();
+    }
+
     internal void SetSide(DockSide side)
     {
         settings.Side = side;
@@ -197,14 +250,18 @@ internal sealed class DockController : NativeWindow, IDisposable
         // Leave full-screen video alone; it comes back to the strip when it ends.
         if (IsFullScreen(Target)) return;
 
-        var scale = GetDpiForWindow(Target) / 96.0;
+        if (Displays.Choose(displays(), display, VisibleBounds(Target)) is not { } screen) { Settle(1000); return; }
+        var scale = screen.Scale;
         if (scale != lastScale) minimumWidth = 0;
         lastScale = scale;
-        var monitor = MonitorOf(Target).Monitor;
+        if (reservedOn != screen.Id) Release();
+        reservedOn = screen.Id;
+        var monitor = screen.Bounds;
+        var wanted = (appKey is not null ? settings.App(appKey).Width : null) ?? settings.Width;
         var limit = (int)(monitor.Width * MaxShare);
         if (IsZoomed(Target)) ShowWindow(Target, SW_RESTORE);
 
-        if (!Reserve(monitor, Math.Min(limit, Math.Max(minimumWidth, (int)(settings.Width * scale))))) { Settle(1000); return; }
+        if (!Reserve(monitor, Math.Min(limit, Math.Max(minimumWidth, (int)(wanted * scale))))) { Settle(1000); return; }
         if (!Place()) { Fail("Windows won't allow that window to be moved."); return; }
 
         var actual = VisibleBounds(Target).Width;
@@ -253,7 +310,7 @@ internal sealed class DockController : NativeWindow, IDisposable
         }
         var right = settings.Side == DockSide.Right;
         data.Edge = right ? 2u : 0u;
-        data.Bounds = right ? monitor with { Left = monitor.Right - width } : monitor with { Right = monitor.Left + width };
+        data.Bounds = Displays.Strip(monitor, settings.Side, width);
         SHAppBarMessage(ABM_QUERYPOS, ref data);
         if (right) data.Bounds.Left = data.Bounds.Right - width;
         else data.Bounds.Right = data.Bounds.Left + width;
@@ -344,11 +401,14 @@ internal sealed class DockController : NativeWindow, IDisposable
         var right = settings.Side == DockSide.Right;
         var anchored = Math.Abs(right ? seen.Right - strip.Right : seen.Left - strip.Left) <= 2;
         var innerMoved = Math.Abs(right ? seen.Left - strip.Left : seen.Right - strip.Right) > 2;
-        var scale = GetDpiForWindow(Target) / 96.0;
+        // Older apps always report 100%, so use the scale the strip was made with.
+        var scale = lastScale;
 
         if (anchored && innerMoved)
         {
-            settings.Width = Settings.ClampWidth((int)Math.Round(seen.Width / scale));
+            var width = Settings.ClampWidth((int)Math.Round(seen.Width / scale));
+            if (appKey is not null) settings.App(appKey).Width = width;
+            else settings.Width = width;
             settings.Save();
             minimumWidth = 0;
             Apply();
