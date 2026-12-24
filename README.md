@@ -60,6 +60,7 @@ It's a single file of about 100 KB, with nothing else to install on an up-to-dat
 - **Private:** there's no account, and the app never goes online.
 - **One at a time:** you can dock one window. Docking another swaps them. **Always dock** also works for one app at a time.
 - **Some windows can't be docked:** this includes fixed-size windows and apps running as administrator.
+- **Arm PCs:** it works on Windows 11. Windows 10 on Arm hasn't been tested and may not work.
 - **Several monitors:** you can choose a screen, but this has only been tested with simulated ones. If you unplug that screen, the window should move to another and return when you reconnect it. If something looks wrong, please [open an issue](https://github.com/kim-fung/StayDocked/issues).
 
 ## For developers
